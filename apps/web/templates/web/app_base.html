@@ -1,0 +1,55 @@
+{% extends "web/base.html" %}{% load static omni %}
+{% block body %}
+<div class="shell">
+<aside class="side" id="side">
+  <div class="brand"><span class="logo"><i class="bi bi-chat-heart-fill"></i></span>OmniReply AI</div>
+  {% with p=request.path %}
+  <a class="nav-i {% if '/app/dashboard' in p %}active{% endif %}" href="/app/dashboard/"><i class="bi bi-grid-1x2-fill"></i>{% tr "Dashboard" %}</a>
+  <a class="nav-i {% if '/app/inbox' in p %}active{% endif %}" href="/app/inbox/"><i class="bi bi-inbox-fill"></i>{% tr "Inbox" %}<span class="badge-n d-none" id="nav-unread"></span></a>
+  {% if perms|has_perm:'crm' %}<a class="nav-i {% if '/app/customers' in p %}active{% endif %}" href="/app/customers/"><i class="bi bi-people-fill"></i>{% tr "Customers" %}</a>{% endif %}
+  {% if perms|has_perm:'pipeline' %}<a class="nav-i {% if '/app/pipeline' in p %}active{% endif %}" href="/app/pipeline/"><i class="bi bi-kanban-fill"></i>{% tr "Sales pipeline" %}</a>{% endif %}
+  <div class="sec">{% tr "Intelligence" %}</div>
+  <a class="nav-i {% if '/app/assistant' in p %}active{% endif %}" href="/app/assistant/"><i class="bi bi-stars"></i>{% tr "AI assistant" %}</a>
+  <a class="nav-i {% if '/app/knowledge' in p %}active{% endif %}" href="/app/knowledge/"><i class="bi bi-journal-richtext"></i>{% tr "Knowledge base" %}</a>
+  {% if perms|has_perm:'automation' %}<a class="nav-i {% if '/app/automations' in p %}active{% endif %}" href="/app/automations/"><i class="bi bi-lightning-charge-fill"></i>{% tr "Automations" %}</a>{% endif %}
+  <a class="nav-i {% if '/app/analytics' in p %}active{% endif %}" href="/app/analytics/"><i class="bi bi-bar-chart-line-fill"></i>{% tr "Analytics" %}</a>
+  <div class="sec">{% tr "Workspace" %}</div>
+  {% if perms|has_perm:'channels' %}<a class="nav-i {% if '/app/channels' in p %}active{% endif %}" href="/app/channels/"><i class="bi bi-plug-fill"></i>{% tr "Channels" %}</a>{% endif %}
+  {% if perms|has_perm:'team' %}<a class="nav-i {% if '/app/team' in p %}active{% endif %}" href="/app/team/"><i class="bi bi-person-gear"></i>{% tr "Team" %}</a>{% endif %}
+  {% if perms|has_perm:'billing' %}<a class="nav-i {% if '/app/billing' in p %}active{% endif %}" href="/app/billing/"><i class="bi bi-credit-card-2-front-fill"></i>{% tr "Plan & billing" %}</a>{% endif %}
+  <a class="nav-i {% if '/app/settings' in p %}active{% endif %}" href="/app/settings/"><i class="bi bi-gear-fill"></i>{% tr "Settings" %}</a>
+  {% if request.user.is_superuser %}<a class="nav-i {% if '/app/admin' in p %}active{% endif %}" href="/app/admin/"><i class="bi bi-shield-lock-fill"></i>{% tr "Super admin" %}</a>{% endif %}
+  {% endwith %}
+  <div class="mt-auto pt-3">
+    <div class="small px-2 mb-2" style="color:#6c7595">{{ org.name }} · {{ plan.name }}</div>
+  </div>
+</aside>
+<div class="main">
+  <header class="topbar">
+    <button class="icon-btn menu-toggle" onclick="document.getElementById('side').classList.toggle('open')" aria-label="menu"><i class="bi bi-list"></i></button>
+    <h1>{% block h1 %}{% endblock %}</h1>
+    {% if org.is_demo %}<span class="mode-pill" title="{% tr 'This workspace contains sample data' %}">{% tr "Demo workspace" %}</span>{% endif %}
+    <span class="mode-pill d-none d-md-inline" style="background:var(--brand-soft);color:var(--brand);border-color:var(--line)" title="{% tr 'What this deployment runs on' %}">{% if deployment_mode == 'full-stack' %}{% tr "Full stack: PostgreSQL + Redis + Celery" %}{% else %}{% tr "Hosted demo: SQLite, tasks run synchronously" %}{% endif %}</span>
+    <div class="ms-auto d-flex align-items-center gap-2">
+      <div class="dropdown">
+        <button class="icon-btn" data-bs-toggle="dropdown" id="bell" aria-label="notifications"><i class="bi bi-bell"></i><span class="badge-n d-none" id="bell-n" style="position:absolute;top:-4px;inset-inline-end:-4px;background:var(--bad);color:#fff;border-radius:99px;font-size:10px;padding:1px 5px"></span></button>
+        <div class="dropdown-menu dropdown-menu-end p-0" style="width:320px"><div class="hd p-3 fw-semibold border-bottom" style="border-color:var(--line)!important">{% tr "Notifications" %}</div><div id="notif-list" style="max-height:340px;overflow:auto"></div></div>
+      </div>
+      <a class="icon-btn" href="/lang/{% if lang == 'ar' %}en{% else %}ar{% endif %}/?next={{ request.get_full_path|urlencode }}" title="Language"><b style="font-size:12px">{% if lang == 'ar' %}EN{% else %}ع{% endif %}</b></a>
+      <button class="icon-btn" id="theme-btn" title="{% tr 'Dark / light mode' %}"><i class="bi bi-moon-stars"></i></button>
+      <div class="dropdown">
+        <button class="btn p-0 d-flex align-items-center gap-2" data-bs-toggle="dropdown"><span class="avatar">{{ request.user.display_name|initials }}</span></button>
+        <ul class="dropdown-menu dropdown-menu-end">
+          <li class="px-3 py-2"><div class="fw-semibold">{{ request.user.display_name }}</div><div class="small text-muted">{{ request.user.email }}</div><span class="chip mt-1">{{ membership.get_role_display }}</span></li>
+          <li><hr class="dropdown-divider"></li>
+          {% if my_orgs.count > 1 %}{% for mm in my_orgs %}<li><a class="dropdown-item" href="/app/switch/{{ mm.id }}/">{{ mm.organization.name }}</a></li>{% endfor %}<li><hr class="dropdown-divider"></li>{% endif %}
+          <li><a class="dropdown-item" href="/app/settings/">{% tr "Settings" %}</a></li>
+          <li><a class="dropdown-item" href="/api/docs/">{% tr "API documentation" %}</a></li>
+          <li><form method="post" action="/logout/">{% csrf_token %}<button class="dropdown-item">{% tr "Sign out" %}</button></form></li>
+        </ul>
+      </div>
+    </div>
+  </header>
+  <main class="content">{% block content %}{% endblock %}</main>
+</div></div>
+{% endblock %}

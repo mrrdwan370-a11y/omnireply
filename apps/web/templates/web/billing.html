@@ -1,0 +1,16 @@
+{% extends "web/app_base.html" %}{% load omni %}
+{% block h1 %}{% tr "Plan & billing" %}{% endblock %}
+{% block content %}
+{% for m in messages %}<div class="alert alert-info">{{ m }}</div>{% endfor %}
+<div class="alert alert-warning small"><i class="bi bi-exclamation-triangle"></i> {% tr "No payment provider is connected in this deployment. Plan limits are real and enforced, but upgrading cannot be charged yet. A request is recorded and an administrator can change the plan." %}</div>
+<div class="row g-3 mb-3">
+{% for k,p in plans %}<div class="col-md-3"><div class="card-x p-4 h-100 plan-card {% if sub.plan == k %}current{% endif %}"><div class="d-flex justify-content-between"><h5>{{ p.name }}</h5>{% if sub.plan == k %}<span class="chip ok">{% tr "Current" %}</span>{% elif sub.requested_plan == k %}<span class="chip warn">{% tr "Requested" %}</span>{% endif %}</div>
+ <div class="fs-3 fw-bold">{% if p.price is None %}{% tr "Custom" %}{% else %}${{ p.price }}<small class="fs-6 text-muted">/{% tr "mo" %}</small>{% endif %}</div>
+ <ul class="list-unstyled small text-muted my-3"><li>{{ p.users }} {% tr "users" %}</li><li>{% if p.conversations > 100000 %}{% tr "Custom volume" %}{% else %}{{ p.conversations }} {% tr "conversations / month" %}{% endif %}</li><li>{{ p.channels }} {% tr "channels" %}</li><li>{% if p.ai_replies %}{% tr "AI smart replies" %}{% else %}{% tr "No AI replies" %}{% endif %}</li><li>{% if p.automations %}{{ p.automations }} {% tr "automations" %}{% else %}{% tr "No automations" %}{% endif %}</li></ul>
+ {% if sub.plan != k %}<form method="post">{% csrf_token %}<input type="hidden" name="plan" value="{{ k }}"><button class="btn btn-sm btn-ghost w-100">{% tr "Request this plan" %}</button></form>{% endif %}</div></div>{% endfor %}
+</div>
+<div class="row g-3"><div class="col-lg-6"><div class="card-x"><div class="hd">{% tr "Usage this month" %}</div><div class="bd">
+ <div class="mb-3"><div class="d-flex justify-content-between small"><span>{% tr "Conversations" %}</span><span>{{ usage.conversations }} / {{ limits.conversations }}</span></div><div class="prob"><i style="width:{% widthratio usage.conversations limits.conversations 100 %}%"></i></div></div>
+ <div><div class="d-flex justify-content-between small"><span>{% tr "AI replies" %}</span><span>{{ usage.ai_replies }} / {{ limits.ai_replies }}</span></div><div class="prob"><i style="width:{% widthratio usage.ai_replies limits.ai_replies 100 %}%"></i></div></div></div></div></div>
+<div class="col-lg-6"><div class="card-x"><div class="hd">{% tr "Billing history" %}</div><div class="table-responsive"><table class="table mb-0 small"><tbody>{% for r in records %}<tr><td>{{ r.created_at|date:"Y-m-d" }}</td><td>{{ r.description }}</td><td>{{ r.amount }} {{ r.currency }}</td></tr>{% empty %}<tr><td><div class="empty py-3">{% tr "No invoices. Nothing has been charged." %}</div></td></tr>{% endfor %}</tbody></table></div></div></div></div>
+{% endblock %}

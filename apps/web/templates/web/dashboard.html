@@ -1,0 +1,31 @@
+{% extends "web/app_base.html" %}{% load static omni %}
+{% block h1 %}{% tr "Dashboard" %}{% endblock %}
+{% block content %}
+{% if not has_data %}
+<div class="card-x p-4 mb-4"><h5>{% tr "Welcome to OmniReply AI" %}</h5><p class="text-muted mb-3">{% tr "Your workspace is empty. Connect a channel, embed the website chat widget, or load labelled demo data to explore." %}</p>
+<a class="btn btn-brand btn-sm" href="/app/channels/">{% tr "Connect a channel" %}</a> <a class="btn btn-ghost btn-sm" href="/app/settings/">{% tr "Load demo data" %}</a></div>
+{% endif %}
+{% if not channels_connected and not org.is_demo %}<div class="alert alert-warning small">{% tr "No channel is connected yet, so no real customer messages can arrive. Channels needing credentials show as 'Not connected' until you add them." %}</div>{% endif %}
+<div class="row g-3 mb-3">
+ <div class="col-6 col-lg-3"><div class="card-x kpi"><span class="ic ic-a"><i class="bi bi-chat-square-text"></i></span><div><div class="v">{{ k.total_conversations }}</div><div class="l">{% tr "Total conversations" %}</div></div></div></div>
+ <div class="col-6 col-lg-3"><div class="card-x kpi"><span class="ic ic-d"><i class="bi bi-envelope-exclamation"></i></span><div><div class="v">{{ k.unread_messages }}</div><div class="l">{% tr "Unread messages" %}</div></div></div></div>
+ <div class="col-6 col-lg-3"><div class="card-x kpi"><span class="ic ic-b"><i class="bi bi-people"></i></span><div><div class="v">{{ k.active_customers }}</div><div class="l">{% tr "Active customers (30d)" %}</div></div></div></div>
+ <div class="col-6 col-lg-3"><div class="card-x kpi"><span class="ic ic-f"><i class="bi bi-robot"></i></span><div><div class="v">{{ k.ai_handled }}</div><div class="l">{% tr "AI handled conversations" %}</div></div></div></div>
+ <div class="col-6 col-lg-3"><div class="card-x kpi"><span class="ic ic-e"><i class="bi bi-stopwatch"></i></span><div><div class="v">{% if k.avg_response_minutes is None %}–{% else %}{{ k.avg_response_minutes }}<small class="fs-6"> {% tr "min" %}</small>{% endif %}</div><div class="l">{% tr "Avg first response" %}</div></div></div></div>
+ <div class="col-6 col-lg-3"><div class="card-x kpi"><span class="ic ic-c"><i class="bi bi-emoji-smile"></i></span><div><div class="v">{% if k.csat is None %}–{% else %}{{ k.csat }}<small class="fs-6"> /5</small>{% endif %}</div><div class="l">{% tr "Customer satisfaction" %}</div></div></div></div>
+ <div class="col-6 col-lg-3"><div class="card-x kpi"><span class="ic ic-b"><i class="bi bi-graph-up-arrow"></i></span><div><div class="v">{% if k.conversion_rate is None %}–{% else %}{{ k.conversion_rate }}%{% endif %}</div><div class="l">{% tr "Conversion rate (won / closed)" %}</div></div></div></div>
+ <div class="col-6 col-lg-3"><div class="card-x kpi"><span class="ic ic-a"><i class="bi bi-kanban"></i></span><div><div class="v">{{ k.leads_total }}</div><div class="l">{% tr "Leads in pipeline" %}</div></div></div></div>
+</div>
+<div class="row g-3 mb-3">
+ <div class="col-lg-8"><div class="card-x"><div class="hd">{% tr "Messages over time" %}<span class="chip mute">14 {% tr "days" %}</span></div><div class="bd"><canvas id="c-msgs" height="110"></canvas></div></div></div>
+ <div class="col-lg-4"><div class="card-x"><div class="hd">{% tr "Conversations by channel" %}</div><div class="bd"><canvas id="c-ch" height="220"></canvas></div></div></div>
+</div>
+<div class="row g-3 mb-3">
+ <div class="col-lg-4"><div class="card-x"><div class="hd">{% tr "Customer sentiment" %}</div><div class="bd"><canvas id="c-sent" height="220"></canvas></div></div></div>
+ <div class="col-lg-4"><div class="card-x"><div class="hd">{% tr "Agent performance" %}</div><div class="bd"><canvas id="c-ag" height="220"></canvas></div></div></div>
+ <div class="col-lg-4"><div class="card-x"><div class="hd">{% tr "Sales conversion" %}</div><div class="bd"><canvas id="c-sales" height="220"></canvas></div></div></div>
+</div>
+<div class="card-x"><div class="hd">{% tr "Recent conversations" %}<a href="/app/inbox/" class="small">{% tr "Open inbox" %}</a></div>
+<div class="list-group list-group-flush">{% for c in recent %}<a href="/app/inbox/?c={{ c.id }}" class="list-group-item d-flex gap-3 align-items-center"><span class="avatar sm">{{ c.customer.display|initials }}</span><div class="flex-grow-1 text-truncate"><div class="fw-semibold">{{ c.customer.display }} {% if c.is_demo %}<span class="chip mute">Demo</span>{% endif %}</div><div class="small text-muted text-truncate">{{ c.last_message_preview }}</div></div><i class="bi {{ c.channel.type|ch_icon }} ch-{{ c.channel.type }}"></i></a>{% empty %}<div class="empty">{% tr "No conversations yet" %}</div>{% endfor %}</div></div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'web/vendor/chart.umd.js' %}"></script><script src="{% static 'web/charts.js' %}?v=3"></script><script>loadCharts(14)</script>{% endblock %}

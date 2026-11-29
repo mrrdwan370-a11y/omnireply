@@ -1,0 +1,57 @@
+{% extends "web/base.html" %}{% load static omni %}
+{% block title %}{% tr "One Inbox. Every Customer. Smarter Conversations." %}{% endblock %}
+{% block body %}
+<section class="hero">
+ <div class="container">
+  <nav class="pub-nav">
+   <a class="brand" href="/" style="color:#fff"><span class="logo"><i class="bi bi-chat-heart-fill"></i></span>OmniReply AI</a>
+   <div class="ms-auto d-flex align-items-center gap-2">
+    <a class="btn btn-sm btn-outline-light" href="/lang/{% if lang == 'ar' %}en{% else %}ar{% endif %}/?next=/">{% if lang == 'ar' %}English{% else %}العربية{% endif %}</a>
+    {% if request.user.is_authenticated %}<a class="btn btn-sm btn-brand" href="/app/dashboard/">{% tr "Open app" %}</a>{% else %}
+    <a class="btn btn-sm btn-outline-light" href="/login/">{% tr "Sign in" %}</a><a class="btn btn-sm btn-brand" href="/register/">{% tr "Start free" %}</a>{% endif %}
+   </div>
+  </nav>
+  <div class="row align-items-center py-5 g-5">
+   <div class="col-lg-6">
+    <span class="chip mb-3" style="background:rgba(255,255,255,.1);color:#c9d0f5"><i class="bi bi-stars"></i> {% tr "AI-powered omnichannel customer platform" %}</span>
+    <h1 class="display-4 fw-bold mb-3">{% tr "One Inbox." %} <span class="grad-text">{% tr "Every Customer." %}</span> {% tr "Smarter Conversations." %}</h1>
+    <p class="lead mb-4">{% tr "Manage WhatsApp, Messenger, Instagram, Telegram, live chat and email in one place. Let AI draft replies, classify messages and spot sales opportunities, while your team stays in control." %}</p>
+    <div class="d-flex flex-wrap gap-2">
+     <a class="btn btn-brand btn-lg px-4" href="/try-demo/"><i class="bi bi-play-circle me-1"></i> {% tr "Try the live demo" %}</a>
+     <a class="btn btn-outline-light btn-lg px-4" href="/register/">{% tr "Create a workspace" %}</a>
+    </div>
+    <p class="small mt-3" style="color:#8f98c0">{% tr "The demo opens a private sandbox with clearly labelled sample data. No signup needed." %}</p>
+   </div>
+   <div class="col-lg-6">
+    <div class="card-x p-3" style="background:#121830;border-color:#222a49;color:#e8ebf8">
+     <div class="d-flex gap-2 mb-3"><span class="chip"><i class="bi bi-whatsapp ch-whatsapp"></i> WhatsApp</span><span class="chip"><i class="bi bi-instagram ch-instagram"></i> Instagram</span><span class="chip"><i class="bi bi-telegram ch-telegram"></i> Telegram</span></div>
+     <div class="bub in" style="background:#1b2242;border-color:#2b3463;color:#e8ebf8">{% if lang == 'ar' %}هل الشاحن 65 وات متوفر؟ وكم سعره؟{% else %}Is the 65W charger in stock? How much is it?{% endif %}</div>
+     <div class="small mb-2" style="color:#8f98c0"><i class="bi bi-stars"></i> {% tr "AI suggestion (needs human approval)" %} · <span class="chip ok">{% tr "Grounded in your knowledge base" %}</span></div>
+     <div class="sugg" style="background:#171e3d;border-color:#2b3463">{% if lang == 'ar' %}أهلاً بيك! الشاحن 65 وات متوفر وسعره 750 جنيه.{% else %}Hi there! Yes, the 65W charger is in stock at 750 EGP.{% endif %}</div>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+<section class="container py-5">
+ <div class="row g-3">
+  <div class="col-md-4"><div class="card-x feat"><i class="bi bi-inbox-fill"></i><h5 class="mt-2">{% tr "Unified inbox" %}</h5><p class="text-muted mb-0">{% tr "Every channel in one conversation view with assignment, labels, notes and customer context." %}</p></div></div>
+  <div class="col-md-4"><div class="card-x feat"><i class="bi bi-stars"></i><h5 class="mt-2">{% tr "AI that knows when it doesn't know" %}</h5><p class="text-muted mb-0">{% tr "Replies grounded in your knowledge base. If the answer isn't there, it says so and hands over to a human." %}</p></div></div>
+  <div class="col-md-4"><div class="card-x feat"><i class="bi bi-kanban-fill"></i><h5 class="mt-2">{% tr "CRM and sales pipeline" %}</h5><p class="text-muted mb-0">{% tr "Customer profiles, segments, lifetime value and a drag-and-drop Kanban for leads." %}</p></div></div>
+  <div class="col-md-4"><div class="card-x feat"><i class="bi bi-lightning-charge-fill"></i><h5 class="mt-2">{% tr "Safe automations" %}</h5><p class="text-muted mb-0">{% tr "Route, prioritise and notify automatically. Nothing is ever sent to a customer unless you explicitly enable it." %}</p></div></div>
+  <div class="col-md-4"><div class="card-x feat"><i class="bi bi-shield-lock-fill"></i><h5 class="mt-2">{% tr "Multi-tenant and secure" %}</h5><p class="text-muted mb-0">{% tr "Role-based access, encrypted credentials, webhook signature checks, audit logs and strict data isolation." %}</p></div></div>
+  <div class="col-md-4"><div class="card-x feat"><i class="bi bi-translate"></i><h5 class="mt-2">{% tr "Arabic and English" %}</h5><p class="text-muted mb-0">{% tr "Full right-to-left interface and AI that understands Arabic and English messages." %}</p></div></div>
+ </div>
+</section>
+<section class="container pb-5">
+ <h3 class="text-center mb-4">{% tr "Plans" %}</h3>
+ <div class="row g-3">
+ {% for k,p in plans %}
+  <div class="col-md-3"><div class="card-x p-4 h-100"><h5>{{ p.name }}</h5><div class="fs-3 fw-bold">{% if p.price is None %}{% tr "Custom" %}{% else %}${{ p.price }}<small class="fs-6 text-muted">/{% tr "mo" %}</small>{% endif %}</div>
+   <ul class="list-unstyled small text-muted mt-3 mb-0"><li>{{ p.users }} {% tr "users" %}</li><li>{% if p.conversations > 100000 %}{% tr "Custom volume" %}{% else %}{{ p.conversations }} {% tr "conversations / month" %}{% endif %}</li><li>{% if p.ai_replies %}{% tr "AI smart replies" %}{% else %}{% tr "Basic inbox" %}{% endif %}</li>{% if p.automations %}<li>{% tr "Automations" %}</li>{% endif %}</ul></div></div>
+ {% endfor %}
+ </div>
+ <p class="text-center small text-muted mt-3">{% tr "No payment provider is connected in this deployment: plans are real limits, but paid checkout is not active." %}</p>
+</section>
+<footer class="text-center small text-muted py-4">OmniReply AI · {% tr "A project by Omar Radwan" %}</footer>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "web/app_base.html" %}{% load static omni %}
+{% block h1 %}{% tr "Analytics" %}{% endblock %}
+{% block content %}
+<div class="d-flex gap-2 mb-3"><select class="form-select w-auto" id="days"><option value="7">7 {% tr "days" %}</option><option value="14" selected>14 {% tr "days" %}</option><option value="30">30 {% tr "days" %}</option><option value="90">90 {% tr "days" %}</option></select></div>
+<div class="row g-3 mb-3">
+ <div class="col-lg-8"><div class="card-x"><div class="hd">{% tr "Messages over time" %}</div><div class="bd"><canvas id="c-msgs" height="110"></canvas></div></div></div>
+ <div class="col-lg-4"><div class="card-x"><div class="hd">{% tr "Conversations by channel" %}</div><div class="bd"><canvas id="c-ch" height="220"></canvas></div></div></div>
+ <div class="col-lg-4"><div class="card-x"><div class="hd">{% tr "Customer sentiment" %}</div><div class="bd"><canvas id="c-sent" height="220"></canvas></div></div></div>
+ <div class="col-lg-4"><div class="card-x"><div class="hd">{% tr "Agent performance" %}</div><div class="bd"><canvas id="c-ag" height="220"></canvas></div></div></div>
+ <div class="col-lg-4"><div class="card-x"><div class="hd">{% tr "Sales conversion" %}</div><div class="bd"><canvas id="c-sales" height="220"></canvas></div></div></div>
+</div>
+<div class="card-x"><div class="hd">{% tr "Team performance" %}</div><div class="table-responsive"><table class="table mb-0"><thead><tr><th>{% tr "Agent" %}</th><th>{% tr "Role" %}</th><th class="text-end">{% tr "Assigned" %}</th><th class="text-end">{% tr "Open" %}</th><th class="text-end">{% tr "Resolved" %}</th><th class="text-end">{% tr "Avg response (min)" %}</th></tr></thead><tbody id="ag-rows"></tbody></table></div></div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'web/vendor/chart.umd.js' %}"></script><script src="{% static 'web/charts.js' %}?v=3"></script><script>
+window.onAnalytics=d=>{document.getElementById('ag-rows').innerHTML=d.charts.agents.map(a=>`<tr><td>${esc(a.name)}</td><td><span class="chip">${esc(a.role)}</span></td><td class="text-end">${a.assigned}</td><td class="text-end">${a.open}</td><td class="text-end">${a.resolved}</td><td class="text-end">${a.avg_response_minutes==null?'–':a.avg_response_minutes}</td></tr>`).join('')};
+document.getElementById('days').onchange=e=>loadCharts(+e.target.value);loadCharts(14);</script>{% endblock %}

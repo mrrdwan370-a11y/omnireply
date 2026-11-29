@@ -1,0 +1,3 @@
+{% extends "web/app_base.html" %}{% load omni %}
+{% block h1 %}{% tr "No access" %}{% endblock %}
+{% block content %}<div class="empty"><i class="bi bi-lock"></i>{% tr "Your role does not have access to this page." %}</div>{% endblock %}

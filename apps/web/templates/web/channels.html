@@ -1,0 +1,21 @@
+{% extends "web/app_base.html" %}{% load omni %}
+{% block h1 %}{% tr "Channel integrations" %}{% endblock %}
+{% block content %}
+<div class="alert alert-info small"><i class="bi bi-info-circle"></i> {% tr "Channels connect through the official platform APIs and webhooks. A channel only shows Connected after a real test call to the platform succeeds. Without credentials it stays Not connected." %}</div>
+<div class="row g-3" id="grid"></div>
+{% endblock %}
+{% block scripts %}<script>
+const g=i=>document.getElementById(i);
+const SC={connected:['ok',T('Connected')],not_connected:['mute',T('Not connected: needs credentials')],error:['bad',T('Error')],demo:['warn',T('Demo')]};
+async function load(){const d=await api('channels/');g('grid').innerHTML=d.map(c=>{const s=SC[c.status]||SC.not_connected;return `<div class="col-lg-6"><div class="card-x h-100"><div class="hd"><span><i class="bi ${CHI[c.type]} ch-${c.type} me-2 fs-5"></i>${esc(c.label)}</span><span class="chip ${s[0]}">${s[1]}</span></div><div class="bd">
+ ${c.demo?`<div class="small text-muted mb-2">${T('Demo channel with sample conversations. No real connection.')}</div>`:''}
+ ${c.last_error?`<div class="alert alert-danger py-2 small">${esc(c.last_error)}</div>`:''}
+ ${c.type==='webchat'?`<div class="small mb-2">${T('Paste this snippet before </body> on your website:')}</div>${c.widget_snippet?`<code class="tok d-block mb-2">${esc(c.widget_snippet)}</code>`:`<div class="small text-muted mb-2">${T('Enable the widget to get your snippet.')}</div>`}<div class="row g-2 mb-2"><div class="col"><input class="form-control form-control-sm" id="f-webchat-title" placeholder="${T('Widget title')}"></div><div class="col-4"><input type="color" class="form-control form-control-sm form-control-color" id="f-webchat-color" value="#4f46e5"></div></div>`:''}
+ ${c.demo?'':c.fields.map(f=>`<div class="mb-2"><label class="form-label">${esc(f.label)}</label><input class="form-control form-control-sm" id="f-${c.type}-${f.key}" type="${f.secret?'password':'text'}" placeholder="${f.set?(f.secret?f.value+' ('+T('saved, leave blank to keep')+')':''):''}" value="${!f.secret?esc(f.value):''}" autocomplete="off"></div>`).join('')}
+ ${c.demo?'':c.webhook_url?`<div class="small text-muted mb-1">${T('Webhook URL')}</div><code class="tok d-block mb-2">${esc(c.webhook_url)}</code>`:''}${c.demo?'':c.verify_token?`<div class="small text-muted mb-1">${T('Verify token')}</div><code class="tok d-block mb-2">${esc(c.verify_token)}</code>`:''}
+ ${c.demo?'':`<div class="d-flex gap-2 mt-2"><button class="btn btn-sm btn-brand" onclick="save('${c.type}')">${T('Save')}</button><button class="btn btn-sm btn-ghost" onclick="test('${c.type}')">${T('Test connection')}</button>${c.status!=='not_connected'?`<button class="btn btn-sm btn-ghost text-danger ms-auto" onclick="disc('${c.type}')">${T('Disconnect')}</button>`:''}</div>`}
+ </div></div></div>`}).join('')}
+async function save(t){const fields={};document.querySelectorAll('[id^="f-'+t+'-"]').forEach(i=>{const k=i.id.slice(3+t.length);fields[k]=i.value});const body={fields};if(t==='webchat'){body.title=g('f-webchat-title').value;body.color=g('f-webchat-color').value;}try{await api('channels/'+t+'/',{method:'POST',body});toast(T('Saved'));load()}catch(e){toast(e.message)}}
+async function test(t){try{await save(t);const r=await api('channels/'+t+'/',{method:'PUT'});toast(r.message,6000);load()}catch(e){toast(e.message)}}
+async function disc(t){if(confirm(T('Remove stored credentials?'))){await api('channels/'+t+'/',{method:'DELETE'});load()}}
+load();</script>{% endblock %}

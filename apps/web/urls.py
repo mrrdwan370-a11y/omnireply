@@ -1,0 +1,32 @@
+from django.urls import path
+from . import views as v
+
+urlpatterns = [
+    path("", v.landing, name="landing"),
+    path("health/", v.health),
+    path("lang/<str:code>/", v.set_lang),
+    path("login/", v.login_view, name="login"),
+    path("logout/", v.logout_view),
+    path("register/", v.register, name="register"),
+    path("try-demo/", v.try_demo, name="try_demo"),
+    path("invite/<str:token>/", v.accept_invite),
+    path("api/docs/", v.api_docs),
+    path("app/", v.dashboard),
+    path("app/prefs/", v.prefs),
+    path("app/onboarding/", v.onboarding, name="onboarding"),
+    path("app/dashboard/", v.dashboard, name="dashboard"),
+    path("app/inbox/", v.inbox, name="inbox"),
+    path("app/customers/", v.customers),
+    path("app/customers/<int:pk>/", v.customer_detail),
+    path("app/pipeline/", v.pipeline),
+    path("app/assistant/", v.assistant),
+    path("app/knowledge/", v.knowledge),
+    path("app/automations/", v.automations),
+    path("app/analytics/", v.analytics_page),
+    path("app/team/", v.team),
+    path("app/channels/", v.channels),
+    path("app/billing/", v.billing),
+    path("app/settings/", v.settings_page),
+    path("app/switch/<int:mid>/", v.switch_org),
+    path("app/admin/", v.super_admin),
+]

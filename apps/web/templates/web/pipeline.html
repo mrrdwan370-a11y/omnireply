@@ -1,0 +1,32 @@
+{% extends "web/app_base.html" %}{% load omni %}
+{% block h1 %}{% tr "Sales pipeline" %}{% endblock %}
+{% block content %}
+<div class="d-flex mb-3 gap-3 align-items-center"><div class="small text-muted" id="totals"></div><button class="btn btn-brand ms-auto" data-bs-toggle="modal" data-bs-target="#m-lead"><i class="bi bi-plus-lg"></i> {% tr "New lead" %}</button></div>
+<div class="kb" id="board">{% for k,l in stages %}<div class="kcol" data-stage="{{ k }}"><div class="kh"><span>{{ l|tl:lang }}</span><span class="chip" id="cnt-{{ k }}">0</span></div><div class="kb-body" id="col-{{ k }}"></div></div>{% endfor %}</div>
+<div class="modal fade" id="m-lead"><div class="modal-dialog"><div class="modal-content"><div class="modal-body">
+ <h5 id="lead-h">{% tr "Lead" %}</h5><input type="hidden" id="l-id">
+ <div class="mb-2"><label class="form-label">{% tr "Title" %}</label><input class="form-control" id="l-title"></div>
+ <div class="mb-2"><label class="form-label">{% tr "Customer" %}</label><select class="form-select" id="l-cust">{% for c in customers %}<option value="{{ c.id }}">{{ c.display }}</option>{% endfor %}</select></div>
+ <div class="row g-2 mb-2"><div class="col"><label class="form-label">{% tr "Potential revenue" %}</label><input type="number" class="form-control" id="l-val" value="0"></div><div class="col"><label class="form-label">{% tr "Probability %" %}</label><input type="number" min="0" max="100" class="form-control" id="l-prob" value="10"></div></div>
+ <div class="row g-2 mb-2"><div class="col"><label class="form-label">{% tr "Lead source" %}</label><input class="form-control" id="l-src"></div><div class="col"><label class="form-label">{% tr "Follow-up date" %}</label><input type="date" class="form-control" id="l-fu"></div></div>
+ <div class="mb-3"><label class="form-label">{% tr "Assigned salesperson" %}</label><select class="form-select" id="l-as"><option value="">–</option>{% for m in members %}<option value="{{ m.user_id }}">{{ m.user.display_name }}</option>{% endfor %}</select></div>
+ <button class="btn btn-brand" id="l-save">{% tr "Save" %}</button> <button class="btn btn-ghost text-danger d-none" id="l-del">{% tr "Delete" %}</button></div></div></div></div>
+{% endblock %}
+{% block scripts %}<script>
+let leads=[];const ST=['new','contacted','interested','negotiation','won','lost'];
+async function load(){const d=await api('leads/?page_size=500');leads=d.results;draw()}
+function draw(){let open=0,won=0;ST.forEach(s=>{const items=leads.filter(l=>l.stage===s).sort((a,b)=>a.position-b.position);document.getElementById('cnt-'+s).textContent=items.length;
+ document.getElementById('col-'+s).innerHTML=items.map(l=>`<div class="kcard" draggable="true" data-id="${l.id}"><div class="t">${esc(l.title)}</div><div class="small text-muted">${esc(l.customer_name)}</div><div class="d-flex justify-content-between mt-2 small"><b>${Number(l.value).toLocaleString()} ${l.currency}</b><span>${l.probability}%</span></div><div class="prob mt-1"><i style="width:${l.probability}%"></i></div><div class="d-flex justify-content-between mt-2 small text-muted"><span>${esc(l.assignee_name||'')}</span><span>${l.follow_up_date?'<i class="bi bi-calendar-event"></i> '+l.follow_up_date:''}</span></div></div>`).join('');
+ if(s==='won')won=items.reduce((a,l)=>a+Number(l.value),0);else if(s!=='lost')open+=items.reduce((a,l)=>a+Number(l.value)*l.probability/100,0)});
+ totals.innerHTML=T('Weighted open pipeline')+': <b>'+Math.round(open).toLocaleString()+'</b> · '+T('Won')+': <b>'+Math.round(won).toLocaleString()+'</b>';wireDnD()}
+let dragId=null;
+function wireDnD(){document.querySelectorAll('.kcard').forEach(c=>{c.ondragstart=e=>{dragId=c.dataset.id;c.classList.add('drag');e.dataTransfer.setData('text/plain',dragId)};c.ondragend=()=>c.classList.remove('drag');c.onclick=()=>edit(+c.dataset.id)});
+ document.querySelectorAll('.kcol').forEach(col=>{col.ondragover=e=>{e.preventDefault();col.classList.add('over')};col.ondragleave=()=>col.classList.remove('over');col.ondrop=async e=>{e.preventDefault();col.classList.remove('over');const id=+dragId,st=col.dataset.stage;const l=leads.find(x=>x.id===id);if(!l||l.stage===st)return;
+  let lost='';if(st==='lost')lost=prompt(T('Reason lost (optional)'))||'';const old=l.stage;l.stage=st;draw();try{await api('leads/'+id+'/move/',{method:'POST',body:{stage:st,position:0,lost_reason:lost}});load()}catch(x){l.stage=old;draw();toast(x.message)}}})}
+function edit(id){const l=leads.find(x=>x.id===id);document.getElementById('l-id').value=id;l_title.value=l.title;l_cust.value=l.customer;l_val.value=l.value;l_prob.value=l.probability;l_src.value=l.source||'';l_fu.value=l.follow_up_date||'';l_as.value=l.assignee||'';document.getElementById('l-del').classList.remove('d-none');new bootstrap.Modal(document.getElementById('m-lead')).show()}
+document.getElementById('m-lead').addEventListener('show.bs.modal',e=>{if(!e.relatedTarget)return;document.getElementById('l-id').value='';['l-title','l-src','l-fu'].forEach(i=>document.getElementById(i).value='');document.getElementById('l-val').value=0;document.getElementById('l-prob').value=10;document.getElementById('l-del').classList.add('d-none')});
+const g=i=>document.getElementById(i);
+g('l-save').onclick=async()=>{const body={title:g('l-title').value,customer:g('l-cust').value,value:g('l-val').value||0,probability:g('l-prob').value,source:g('l-src').value,follow_up_date:g('l-fu').value||null,assignee:g('l-as').value||null};try{if(g('l-id').value)await api('leads/'+g('l-id').value+'/',{method:'PATCH',body});else await api('leads/',{method:'POST',body});bootstrap.Modal.getInstance(g('m-lead')).hide();load()}catch(e){toast(e.message)}};
+g('l-del').onclick=async()=>{if(confirm(T('Delete this lead?'))){await api('leads/'+g('l-id').value+'/',{method:'DELETE'});bootstrap.Modal.getInstance(g('m-lead')).hide();load()}};
+const l_title=g('l-title'),l_cust=g('l-cust'),l_val=g('l-val'),l_prob=g('l-prob'),l_src=g('l-src'),l_fu=g('l-fu'),l_as=g('l-as'),totals=g('totals');
+load();</script>{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "web/auth_base.html" %}{% load omni %}{% block title %}{% tr "Create a workspace" %}{% endblock %}
+{% block card %}
+<h4 class="mb-1">{% tr "Create your workspace" %}</h4><p class="text-muted">{% tr "Free plan, no card needed." %}</p>
+{% if error %}<div class="alert alert-danger py-2">{% tr error %}</div>{% endif %}
+<form method="post">{% csrf_token %}
+ <div class="mb-3"><label class="form-label">{% tr "Your name" %}</label><input class="form-control" name="name" value="{{ form.name }}" required></div>
+ <div class="mb-3"><label class="form-label">{% tr "Business name" %}</label><input class="form-control" name="business" value="{{ form.business }}" required></div>
+ <div class="mb-3"><label class="form-label">{% tr "Email" %}</label><input class="form-control" type="email" name="email" value="{{ form.email }}" required></div>
+ <div class="mb-3"><label class="form-label">{% tr "Password" %}</label><input class="form-control" type="password" name="password" minlength="8" required><div class="form-text">{% tr "At least 8 characters." %}</div></div>
+ <button class="btn btn-brand w-100">{% tr "Create workspace" %}</button>
+</form>
+<div class="text-center mt-3 small">{% tr "Already have an account?" %} <a href="/login/">{% tr "Sign in" %}</a></div>
+{% endblock %}

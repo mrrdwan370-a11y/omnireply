@@ -1,0 +1,25 @@
+{% extends "web/app_base.html" %}{% load static omni %}
+{% block h1 %}{% tr "Inbox" %}{% endblock %}
+{% block content %}
+<div class="inbox" id="inbox">
+ <div class="col-list">
+  <div class="i-head">
+   <input class="form-control form-control-sm mb-2" id="q" placeholder="{% tr 'Search conversations' %}">
+   <div class="d-flex gap-2 flex-wrap">
+    <select class="form-select form-select-sm w-auto" id="f-status"><option value="">{% tr "All status" %}</option><option value="open">{% tr "Open" %}</option><option value="pending">{% tr "Pending" %}</option><option value="resolved">{% tr "Resolved" %}</option></select>
+    <select class="form-select form-select-sm w-auto" id="f-channel"><option value="">{% tr "All channels" %}</option><option value="whatsapp">WhatsApp</option><option value="messenger">Messenger</option><option value="instagram">Instagram</option><option value="telegram">Telegram</option><option value="webchat">Web chat</option><option value="email">Email</option></select>
+    <select class="form-select form-select-sm w-auto" id="f-assignee"><option value="">{% tr "Anyone" %}</option><option value="me">{% tr "Mine" %}</option><option value="none">{% tr "Unassigned" %}</option>{% for m in members %}<option value="{{ m.user_id }}">{{ m.user.display_name }}</option>{% endfor %}</select>
+    <div class="form-check form-switch ms-1 mt-1"><input class="form-check-input" type="checkbox" id="f-unread"><label class="form-check-label small" for="f-unread">{% tr "Unread" %}</label></div>
+   </div>
+  </div>
+  <div class="i-list" id="list"></div>
+ </div>
+ <div class="col-thread">
+  <div id="thread-wrap" class="d-flex flex-column h-100">
+   <div class="empty my-auto"><i class="bi bi-chat-square-heart"></i>{% tr "Select a conversation" %}</div>
+  </div>
+ </div>
+ <div class="side-r" id="side-r"><div class="empty"><i class="bi bi-person-lines-fill"></i>{% tr "Customer profile and AI insights appear here" %}</div></div>
+</div>
+{% endblock %}
+{% block scripts %}<script>window.MEMBERS={{ members_json|safe }};window.MY_ID={{ request.user.id }};window.CAN_ASSIGN={{ perms|has_perm:'assign'|yesno:'true,false' }};</script><script src="{% static 'web/inbox.js' %}?v=3"></script>{% endblock %}

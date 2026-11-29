@@ -1,0 +1,19 @@
+{% extends "web/app_base.html" %}{% load omni %}
+{% block h1 %}{% tr "Knowledge base" %}{% endblock %}
+{% block content %}
+<div class="row g-3"><div class="col-lg-4">
+ <div class="card-x"><div class="hd">{% tr "Add knowledge" %}</div><div class="bd">
+  <div class="mb-2"><label class="form-label">{% tr "Title" %}</label><input class="form-control" id="u-title"></div>
+  <div class="mb-2"><label class="form-label">{% tr "File (PDF, DOCX, TXT, CSV catalog)" %}</label><input type="file" class="form-control" id="u-file" accept=".pdf,.docx,.txt,.md,.csv"></div>
+  <div class="text-center small text-muted my-1">{% tr "or paste FAQs / text" %}</div>
+  <textarea class="form-control mb-3" rows="5" id="u-text" placeholder="Q: ...&#10;A: ..."></textarea>
+  <button class="btn btn-brand w-100" id="u-go">{% tr "Upload and process" %}</button>
+  <p class="small text-muted mt-2 mb-0">{% tr "Text is split into passages and searched by keywords (BM25). Scanned PDFs need OCR, which is not implemented." %}</p></div></div></div>
+ <div class="col-lg-8"><div class="card-x"><div class="hd">{% tr "Documents" %}</div><div class="table-responsive"><table class="table mb-0 align-middle"><tbody id="docs"></tbody></table></div></div></div></div>
+{% endblock %}
+{% block scripts %}<script>
+const g=i=>document.getElementById(i);
+async function load(){const d=await api('knowledge/');g('docs').innerHTML=d.results.map(x=>`<tr><td><b>${esc(x.title)}</b> ${x.is_demo?'<span class="chip mute">Demo</span>':''}<div class="small text-muted">${esc(x.kind)} · ${x.chunk_count} ${T('passages')} · ${x.char_count} ${T('chars')}</div>${x.error?`<div class="small text-danger">${esc(x.error)}</div>`:''}</td><td><span class="chip ${x.status==='ready'?'ok':x.status==='failed'?'bad':'warn'}">${esc(x.status)}</span></td><td class="text-end"><button class="btn btn-sm btn-ghost text-danger" onclick="del(${x.id})"><i class="bi bi-trash"></i></button></td></tr>`).join('')||'<tr><td><div class="empty">'+T('No documents yet')+'</div></td></tr>'}
+async function del(id){if(confirm(T('Delete this document?'))){try{await api('knowledge/'+id+'/',{method:'DELETE'});load()}catch(e){toast(e.message)}}}
+g('u-go').onclick=async()=>{const fd=new FormData();fd.append('title',g('u-title').value);if(g('u-file').files[0])fd.append('file',g('u-file').files[0]);else fd.append('text',g('u-text').value);g('u-go').disabled=true;try{const d=await api('knowledge/upload/',{method:'POST',body:fd});toast(d.status==='ready'?T('Document processed'):(d.error||T('Failed')));g('u-text').value='';g('u-file').value='';load()}catch(e){toast(e.message)}g('u-go').disabled=false};
+load();</script>{% endblock %}

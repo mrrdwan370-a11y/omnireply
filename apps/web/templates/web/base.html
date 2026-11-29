@@ -1,0 +1,19 @@
+{% load static omni %}<!doctype html>
+<html lang="{{ lang }}" dir="{{ dir }}" data-theme="{{ theme }}">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}OmniReply AI{% endblock %} · OmniReply AI</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%235b5bf0'/><path d='M8 11h16v9H14l-4 4v-4H8z' fill='white'/></svg>">
+{% if dir == 'rtl' %}<link rel="stylesheet" href="{% static 'web/vendor/bootstrap.rtl.min.css' %}">{% else %}<link rel="stylesheet" href="{% static 'web/vendor/bootstrap.min.css' %}">{% endif %}
+<link rel="stylesheet" href="{% static 'web/vendor/bootstrap-icons.min.css' %}">
+<link rel="stylesheet" href="{% static 'web/app.css' %}?v=3">
+{% block head %}{% endblock %}
+</head>
+<body>
+{% block body %}{% endblock %}
+<div class="toast-x" id="toasts"></div>
+<script>window.I18N={{ i18n_json|safe }};window.LANG="{{ lang }}";window.CSRF="{{ csrf_token }}";</script>
+<script src="{% static 'web/vendor/bootstrap.bundle.min.js' %}"></script>
+<script src="{% static 'web/app.js' %}?v=3"></script>
+{% block scripts %}{% endblock %}
+</body></html>

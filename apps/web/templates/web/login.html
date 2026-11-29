@@ -1,0 +1,11 @@
+{% extends "web/auth_base.html" %}{% load omni %}{% block title %}{% tr "Sign in" %}{% endblock %}
+{% block card %}
+<h4 class="mb-1">{% tr "Welcome back" %}</h4><p class="text-muted">{% tr "Sign in to your workspace" %}</p>
+{% if error %}<div class="alert alert-danger py-2">{% tr error %}</div>{% endif %}
+<form method="post">{% csrf_token %}
+ <div class="mb-3"><label class="form-label">{% tr "Email" %}</label><input class="form-control" type="email" name="email" required autofocus></div>
+ <div class="mb-3"><label class="form-label">{% tr "Password" %}</label><input class="form-control" type="password" name="password" required></div>
+ <button class="btn btn-brand w-100">{% tr "Sign in" %}</button>
+</form>
+<div class="text-center mt-3 small">{% tr "New here?" %} <a href="/register/">{% tr "Create a workspace" %}</a> · <a href="/try-demo/">{% tr "Try the demo" %}</a></div>
+{% endblock %}

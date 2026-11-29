@@ -1,0 +1,36 @@
+{% extends "web/app_base.html" %}{% load omni %}
+{% block h1 %}{% tr "Automations" %}{% endblock %}
+{% block content %}
+<div class="alert alert-info small"><i class="bi bi-shield-check"></i> {% tr "Automations run internal actions (classify, assign, prioritise, notify, draft). Only the 'Send reply' action can contact a customer, and it is blocked unless you enable external sending for that workflow, the channel is really connected, the answer is grounded in your knowledge base, and the customer wrote within the channel's messaging window." %}</div>
+<div class="row g-3"><div class="col-lg-7">
+ <div class="d-flex mb-2"><h6 class="mb-0 mt-2">{% tr "Workflows" %}</h6><button class="btn btn-brand btn-sm ms-auto" data-bs-toggle="modal" data-bs-target="#m-auto"><i class="bi bi-plus-lg"></i> {% tr "New workflow" %}</button></div>
+ <div id="list"></div></div>
+ <div class="col-lg-5"><div class="card-x"><div class="hd">{% tr "Recent runs" %}</div><div class="list-group list-group-flush" id="runs"></div></div></div></div>
+<div class="modal fade" id="m-auto"><div class="modal-dialog modal-lg"><div class="modal-content"><div class="modal-body">
+ <h5>{% tr "Workflow builder" %}</h5>
+ <div class="row g-2 mb-2"><div class="col-md-8"><label class="form-label">{% tr "Name" %}</label><input class="form-control" id="a-name"></div>
+ <div class="col-md-4"><label class="form-label">{% tr "When" %}</label><select class="form-select" id="a-trig">{% for k,l in triggers %}<option value="{{ k }}">{{ l|tl:lang }}</option>{% endfor %}</select></div></div>
+ <div class="row g-2 mb-3"><div class="col-md-4"><label class="form-label">{% tr "Only for channel" %}</label><select class="form-select" id="a-ch"><option value="">{% tr "Any" %}</option><option>whatsapp</option><option>messenger</option><option>instagram</option><option>telegram</option><option>webchat</option><option>email</option></select></div>
+ <div class="col-md-4"><label class="form-label">{% tr "Only for category" %}</label><select class="form-select" id="a-cat"><option value="">{% tr "Any" %}</option><option>sales</option><option>technical_support</option><option>complaint</option><option>order</option><option>refund</option><option>general</option></select></div>
+ <div class="col-md-4"><label class="form-label">{% tr "Unanswered after (min)" %}</label><input type="number" class="form-control" id="a-min" value="60"></div></div>
+ <label class="form-label">{% tr "Then do" %}</label><div id="acts" class="mb-2"></div>
+ <button class="btn btn-sm btn-ghost mb-3" id="add-act"><i class="bi bi-plus"></i> {% tr "Add action" %}</button>
+ <div class="form-check mb-3"><input type="checkbox" class="form-check-input" id="a-ext"><label class="form-check-label small" for="a-ext">{% tr "Allow this workflow to send messages to customers (required for the Send reply action)" %}</label></div>
+ <button class="btn btn-brand" id="a-save">{% tr "Save workflow" %}</button></div></div></div></div>
+{% endblock %}
+{% block scripts %}<script>
+const g=i=>document.getElementById(i);
+const ACTS={classify:T('Detect intent and classify'),set_priority:T('Set priority'),assign_department:T('Assign department'),assign_agent:T('Assign least-busy agent'),notify:T('Notify team'),add_tag:T('Add label'),suggest_reply:T('Draft AI reply for review'),create_lead:T('Create sales lead'),internal_reminder:T('Internal reminder'),send_reply:T('Send reply (customer-facing)')};
+const TRG={{ triggers_json|safe }};
+function actRow(a){a=a||{type:'classify'};const d=document.createElement('div');d.className='d-flex gap-2 mb-2 act';d.innerHTML=`<select class="form-select form-select-sm a-type">${Object.keys(ACTS).map(k=>`<option value="${k}" ${a.type===k?'selected':''}>${ACTS[k]}</option>`).join('')}</select><input class="form-control form-control-sm a-val" placeholder="${T('value (priority / department / role / label)')}" value="${esc(a.value||a.role||'')}"><button class="btn btn-sm btn-ghost text-danger">×</button>`;d.querySelector('button').onclick=()=>d.remove();g('acts').appendChild(d)}
+g('add-act').onclick=()=>actRow();
+g('m-auto').addEventListener('show.bs.modal',()=>{g('acts').innerHTML='';actRow()});
+g('a-save').onclick=async()=>{const actions=[...document.querySelectorAll('.act')].map(r=>{const t=r.querySelector('.a-type').value,v=r.querySelector('.a-val').value.trim();const o={type:t};if(v){if(t==='notify'||t==='assign_agent')o.role=v;else o.value=v}if(t==='assign_department')o.auto_assign=true;return o});
+ const cond={};if(g('a-ch').value)cond.channel=g('a-ch').value;if(g('a-cat').value)cond.category=g('a-cat').value;if(g('a-trig').value==='unanswered')cond.unanswered_minutes=+g('a-min').value||60;
+ try{await api('automations/',{method:'POST',body:{name:g('a-name').value||'Workflow',trigger:g('a-trig').value,conditions:cond,actions,allow_external_send:g('a-ext').checked}});location.reload()}catch(e){toast(e.message)}};
+async function load(){const d=await api('automations/');g('list').innerHTML=d.results.map(a=>`<div class="card-x mb-2 p-3"><div class="d-flex align-items-center gap-2"><b>${esc(a.name)}</b><span class="chip mute">${esc(TRG[a.trigger]||a.trigger)}</span>${a.allow_external_send?'<span class="chip warn">'+T('can message customers')+'</span>':''}<div class="form-check form-switch ms-auto mb-0"><input class="form-check-input" type="checkbox" ${a.enabled?'checked':''} onchange="tg(${a.id},this.checked)"></div><button class="btn btn-sm btn-ghost text-danger" onclick="rm(${a.id})"><i class="bi bi-trash"></i></button></div>
+ <div class="small text-muted mt-2">${Object.keys(a.conditions||{}).length?T('If')+' '+esc(JSON.stringify(a.conditions))+' → ':''}${a.actions.map(x=>esc(ACTS[x.type]||x.type)+(x.value||x.role?' ('+esc(x.value||x.role)+')':'')).join(' → ')}</div><div class="small text-muted">${T('Runs')}: ${a.run_count}</div></div>`).join('')||'<div class="empty">'+T('No workflows')+'</div>';
+ const r=await api('automations/executions/');g('runs').innerHTML=r.map(x=>`<div class="list-group-item"><div class="d-flex justify-content-between"><b class="small">${esc(x.automation_name)}</b><span class="chip ${x.status==='ok'?'ok':'warn'}">${esc(x.status)}</span></div><div class="small text-muted">${x.log.map(esc).join('<br>')}</div></div>`).join('')||'<div class="empty py-4">'+T('No runs yet')+'</div>'}
+async function tg(id,v){await api('automations/'+id+'/',{method:'PATCH',body:{enabled:v}})}
+async function rm(id){if(confirm(T('Delete this workflow?'))){await api('automations/'+id+'/',{method:'DELETE'});load()}}
+load();</script>{% endblock %}

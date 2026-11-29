@@ -1,0 +1,4 @@
+{% extends "web/base.html" %}{% load omni %}{% block title %}API{% endblock %}
+{% block body %}<div class="container py-4" style="max-width:960px"><a href="/">← OmniReply AI</a><h2 class="mt-3">REST API v1</h2>
+<p class="text-muted">Authenticate with a session or <code>Authorization: Token &lt;token&gt;</code> (get one from <code>POST /api/v1/auth/token/</code>). Every request is scoped to the caller's organisation; role permissions apply. Rate limits: 600 requests/min per user.</p>
+<div class="card-x"><table class="table mb-0 small"><tbody>{% for m,p,d in endpoints %}<tr><td style="white-space:nowrap"><span class="chip">{{ m }}</span></td><td><code>{{ p }}</code></td><td class="text-muted">{{ d }}</td></tr>{% endfor %}</tbody></table></div></div>{% endblock %}

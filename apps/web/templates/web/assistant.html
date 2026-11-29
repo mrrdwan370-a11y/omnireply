@@ -1,0 +1,21 @@
+{% extends "web/app_base.html" %}{% load omni %}
+{% block h1 %}{% tr "AI assistant" %}{% endblock %}
+{% block content %}
+<div class="row g-3">
+ <div class="col-lg-5"><div class="card-x"><div class="hd">{% tr "Engine" %}</div><div class="bd">
+  {% if engine %}<div class="chip ok mb-2"><i class="bi bi-cpu"></i> {{ engine }}</div><p class="small text-muted mb-0">{% tr "An LLM provider is configured. Smart replies, summaries and classification use it, with the offline rules as a fallback if it is unreachable." %}</p>
+  {% else %}<div class="chip warn mb-2"><i class="bi bi-cpu"></i> {% tr "Offline rules engine" %}</div><p class="small text-muted mb-0">{% tr "No LLM provider is configured, so classification, sentiment and drafts come from the built-in keyword rules. Configure an OpenAI-compatible provider or Ollama in Settings for generative replies." %}</p>{% endif %}
+  <hr><p class="small mb-1"><b>{% tr "How replies work" %}</b></p><ul class="small text-muted ps-3 mb-0"><li>{% tr "Drafts use the customer message, history, business info, your knowledge base and order data." %}</li><li>{% tr "If nothing in your knowledge base answers the question, the draft says so and flags a human. It never invents facts." %}</li><li>{% tr "Drafts are always reviewed by a person before sending." %}</li></ul>
+ </div></div>
+ <div class="card-x mt-3"><div class="hd">{% tr "Classify a message" %}</div><div class="bd"><textarea id="t-text" class="form-control mb-2" rows="3" placeholder="{% tr 'Paste a customer message in Arabic or English' %}"></textarea><button class="btn btn-brand btn-sm" id="t-go">{% tr "Analyse" %}</button><div id="t-out" class="mt-3"></div></div></div></div>
+ <div class="col-lg-7"><div class="card-x"><div class="hd">{% tr "Ask the knowledge base" %}<span class="chip mute">{{ kb_count }} {% tr "documents" %}</span></div><div class="bd">
+  <div class="input-group mb-3"><input id="k-q" class="form-control" placeholder="{% tr 'e.g. What is the return policy?' %}"><button class="btn btn-brand" id="k-go">{% tr "Ask" %}</button></div>
+  <div id="k-out"></div></div></div></div>
+</div>
+{% endblock %}
+{% block scripts %}<script>
+const g=i=>document.getElementById(i);
+g('t-go').onclick=async()=>{try{const d=await api('ai/analyze-text/',{method:'POST',body:{text:g('t-text').value}});g('t-out').innerHTML=`<div class="d-flex flex-wrap gap-2"><span class="chip">${esc(d.category)}</span><span class="chip">${esc(d.sentiment)}</span><span class="chip">${esc(d.intent)}</span><span class="chip mute">${esc(d.language)}</span></div><div class="small text-muted mt-2">${esc(d.engine)}</div>`}catch(e){toast(e.message)}};
+g('k-go').onclick=async()=>{g('k-out').innerHTML='<div class="spinner-border spinner-border-sm"></div>';try{const d=await api('knowledge/ask/',{method:'POST',body:{question:g('k-q').value}});g('k-out').innerHTML=`<div class="p-3 rounded" style="background:var(--bg)"><div class="mb-2">${esc(d.answer).replace(/\n/g,'<br>')}</div>${d.grounded?'<span class="chip ok">'+T('Grounded in your documents')+'</span>':'<span class="chip warn">'+T('Not found in knowledge base')+'</span>'}<div class="small text-muted mt-2">${esc(d.engine)}</div></div>${d.sources.map(s=>`<div class="small text-muted mt-2 border-top pt-2"><i class="bi bi-journal-text"></i> <b>${esc(s.doc)}</b><br>${esc(s.text)}…</div>`).join('')}`}catch(e){g('k-out').innerHTML='';toast(e.message)}};
+g('k-q').addEventListener('keydown',e=>{if(e.key==='Enter')g('k-go').click()});
+</script>{% endblock %}

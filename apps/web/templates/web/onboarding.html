@@ -1,0 +1,12 @@
+{% extends "web/auth_base.html" %}{% load omni %}{% block title %}{% tr "Set up your business" %}{% endblock %}
+{% block card %}
+<h4>{% tr "Tell us about your business" %}</h4><p class="text-muted">{% tr "The AI uses this to ground its replies. You can change it later." %}</p>
+<form method="post">{% csrf_token %}
+ <div class="mb-3"><label class="form-label">{% tr "Business name" %}</label><input class="form-control" name="name" value="{{ org.name }}" required></div>
+ <div class="mb-3"><label class="form-label">{% tr "Industry" %}</label><input class="form-control" name="industry" value="{{ org.industry }}" placeholder="E-commerce, SaaS, Clinic..."></div>
+ <div class="mb-3"><label class="form-label">{% tr "What does your business do? Hours, policies, key facts" %}</label><textarea class="form-control" name="business_info" rows="4">{{ org.business_info }}</textarea></div>
+ <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="webchat" value="1" id="w" checked><label class="form-check-label" for="w">{% tr "Enable the website live chat widget (works immediately)" %}</label></div>
+ <div class="form-check mb-3"><input class="form-check-input" type="checkbox" name="demo" value="1" id="d"><label class="form-check-label" for="d">{% tr "Add labelled demo data so I can explore (removable any time)" %}</label></div>
+ <button class="btn btn-brand w-100">{% tr "Continue to dashboard" %}</button>
+</form>
+{% endblock %}

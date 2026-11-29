@@ -1,0 +1,36 @@
+{% extends "web/app_base.html" %}{% load omni %}
+{% block h1 %}{{ c.display }}{% endblock %}
+{% block content %}
+<a href="/app/customers/" class="small">← {% tr "Customers" %}</a>
+<div class="row g-3 mt-1">
+ <div class="col-lg-4"><div class="card-x p-4">
+  <div class="d-flex gap-3 align-items-center mb-3"><span class="avatar" style="width:56px;height:56px;font-size:19px">{{ c.display|initials }}</span><div><h5 class="mb-0">{{ c.display }}</h5><span class="chip" id="seg"></span></div></div>
+  <div class="mb-2"><label class="form-label">{% tr "Name" %}</label><input class="form-control form-control-sm" id="f-name" value="{{ c.name }}"></div>
+  <div class="mb-2"><label class="form-label">{% tr "Email" %}</label><input class="form-control form-control-sm" id="f-email" value="{{ c.email }}"></div>
+  <div class="mb-2"><label class="form-label">{% tr "Phone" %}</label><input class="form-control form-control-sm" id="f-phone" value="{{ c.phone }}"></div>
+  <div class="mb-2"><label class="form-label">{% tr "Country" %}</label><input class="form-control form-control-sm" id="f-country" value="{{ c.country }}"></div>
+  <div class="mb-2"><label class="form-label">{% tr "Type" %}</label><select class="form-select form-select-sm" id="f-type"><option value="individual" {% if c.type == 'individual' %}selected{% endif %}>{% tr "Individual" %}</option><option value="business" {% if c.type == 'business' %}selected{% endif %}>{% tr "Business" %}</option></select></div>
+  <div class="mb-3"><label class="form-label">{% tr "Notes" %}</label><textarea class="form-control form-control-sm" rows="3" id="f-notes">{{ c.notes }}</textarea></div>
+  <button class="btn btn-brand btn-sm" id="save">{% tr "Save" %}</button>
+  <h6 class="mt-4 small text-uppercase text-muted">{% tr "Tags" %}</h6><div class="d-flex flex-wrap gap-1" id="tags"></div>
+ </div></div>
+ <div class="col-lg-8">
+  <div class="row g-3 mb-3"><div class="col-4"><div class="card-x kpi"><div><div class="v" id="k-ltv">–</div><div class="l">{% tr "Lifetime value" %}</div></div></div></div><div class="col-4"><div class="card-x kpi"><div><div class="v" id="k-conv">–</div><div class="l">{% tr "Conversations" %}</div></div></div></div><div class="col-4"><div class="card-x kpi"><div><div class="v" id="k-ord">–</div><div class="l">{% tr "Purchases" %}</div></div></div></div></div>
+  <div class="card-x mb-3"><div class="hd">{% tr "Purchase history" %}<button class="btn btn-sm btn-ghost" id="add-order"><i class="bi bi-plus"></i> {% tr "Add order" %}</button></div><div class="table-responsive"><table class="table mb-0"><tbody id="orders"></tbody></table></div></div>
+  <div class="card-x mb-3"><div class="hd">{% tr "Conversation history" %}</div><div class="list-group list-group-flush" id="convs"></div></div>
+  <div class="card-x"><div class="hd">{% tr "Leads" %}</div><div class="list-group list-group-flush" id="leads"></div></div>
+ </div></div>
+{% endblock %}
+{% block scripts %}<script>
+const ID={{ c.id }};
+async function load(){const d=await api('customers/'+ID+'/history/'),c=d.customer;seg.textContent=T(({new:'New',returning:'Returning',vip:'VIP',potential:'Potential',inactive:'Inactive'})[c.segment]);
+document.getElementById('k-ltv').textContent=Number(c.lifetime_value).toLocaleString();document.getElementById('k-conv').textContent=d.conversations.length;document.getElementById('k-ord').textContent=d.orders.length;
+orders.innerHTML=d.orders.map(o=>`<tr><td><b>${esc(o.number)}</b></td><td><span class="chip">${esc(o.status)}</span></td><td>${Number(o.total).toLocaleString()} ${o.currency}</td><td class="small text-muted">${esc(o.tracking||'')}</td><td class="small text-muted">${new Date(o.placed_at).toLocaleDateString()}</td></tr>`).join('')||'<tr><td><div class="empty py-3">'+T('No orders')+'</div></td></tr>';
+convs.innerHTML=d.conversations.map(x=>`<a class="list-group-item d-flex gap-2" href="/app/inbox/?c=${x.id}"><i class="bi ${CHI[x.channel_type]} ch-${x.channel_type}"></i><span class="text-truncate flex-grow-1">${esc(x.subject||x.last_message_preview)}</span><span class="chip mute">${esc(x.status)}</span></a>`).join('')||'<div class="empty py-3">'+T('No conversations')+'</div>';
+leads.innerHTML=d.leads.map(l=>`<div class="list-group-item d-flex justify-content-between"><span>${esc(l.title)}</span><span class="chip">${esc(l.stage)}</span></div>`).join('')||'<div class="empty py-3">'+T('No leads')+'</div>';
+tags.innerHTML=c.tags.map(t=>`<span class="chip">${esc(t.name)} <a href="#" style="color:inherit" onclick="rmTag('${esc(t.name)}');return false">×</a></span>`).join('')+'<a href="#" class="chip mute" onclick="addTag();return false">+ '+T('Tag')+'</a>'}
+async function addTag(){const n=prompt(T('Tag name'));if(n){await api('customers/'+ID+'/tag/',{method:'POST',body:{name:n}});load()}}
+async function rmTag(n){await api('customers/'+ID+'/tag/',{method:'POST',body:{name:n,remove:1}});load()}
+save.onclick=async()=>{try{await api('customers/'+ID+'/',{method:'PATCH',body:{name:document.getElementById('f-name').value,email:document.getElementById('f-email').value,phone:document.getElementById('f-phone').value,country:document.getElementById('f-country').value,type:document.getElementById('f-type').value,notes:document.getElementById('f-notes').value}});toast(T('Saved'))}catch(e){toast(e.message)}};
+document.getElementById('add-order').onclick=async()=>{const n=prompt(T('Order number'));if(!n)return;const t=prompt(T('Total'),'0');try{await api('orders/',{method:'POST',body:{customer:ID,number:n,total:t,status:'processing'}});load()}catch(e){toast(e.message)}};
+load();</script>{% endblock %}

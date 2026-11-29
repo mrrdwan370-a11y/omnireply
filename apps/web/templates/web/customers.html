@@ -1,0 +1,21 @@
+{% extends "web/app_base.html" %}{% load omni %}
+{% block h1 %}{% tr "Customers" %}{% endblock %}
+{% block content %}
+<div class="d-flex gap-2 flex-wrap mb-3">
+ <input class="form-control" style="max-width:280px" id="q" placeholder="{% tr 'Search name, email, phone' %}">
+ <select class="form-select w-auto" id="seg"><option value="">{% tr "All segments" %}</option>{% for s in segments %}<option value="{{ s }}">{{ s|capfirst|tl:lang }}</option>{% endfor %}</select>
+ <button class="btn btn-brand ms-auto" data-bs-toggle="modal" data-bs-target="#m-new"><i class="bi bi-plus-lg"></i> {% tr "Add customer" %}</button>
+</div>
+<div class="card-x"><div class="table-responsive"><table class="table mb-0 align-middle"><thead><tr><th>{% tr "Name" %}</th><th>{% tr "Segment" %}</th><th>{% tr "Contact" %}</th><th>{% tr "Country" %}</th><th class="text-end">{% tr "Conversations" %}</th><th class="text-end">{% tr "Lifetime value" %}</th><th>{% tr "Last interaction" %}</th></tr></thead><tbody id="rows"></tbody></table></div></div>
+<div class="modal fade" id="m-new"><div class="modal-dialog"><div class="modal-content"><div class="modal-body">
+ <h5>{% tr "Add customer" %}</h5>
+ <div class="mb-2"><label class="form-label">{% tr "Name" %}</label><input class="form-control" id="n-name"></div><div class="mb-2"><label class="form-label">{% tr "Email" %}</label><input class="form-control" id="n-email"></div><div class="mb-2"><label class="form-label">{% tr "Phone" %}</label><input class="form-control" id="n-phone"></div><div class="mb-3"><label class="form-label">{% tr "Country" %}</label><input class="form-control" id="n-country"></div>
+ <button class="btn btn-brand" id="n-save">{% tr "Save" %}</button></div></div></div></div>
+{% endblock %}
+{% block scripts %}<script>
+const SEG={new:T('New'),returning:T('Returning'),vip:'VIP',potential:T('Potential'),inactive:T('Inactive')};
+async function load(){const p=new URLSearchParams();if(q.value)p.set('q',q.value);if(seg.value)p.set('segment',seg.value);const d=await api('customers/?'+p);
+rows.innerHTML=d.results.map(c=>`<tr style="cursor:pointer" onclick="location='/app/customers/${c.id}/'"><td><div class="d-flex gap-2 align-items-center"><span class="avatar sm">${esc(initials(c.name||c.email))}</span><b>${esc(c.name||c.email||c.phone||'#'+c.id)}</b>${c.is_demo?'<span class="chip mute">Demo</span>':''}</div></td><td><span class="chip">${SEG[c.segment]||c.segment}</span></td><td class="small">${esc(c.email||c.phone||'–')}</td><td>${esc(c.country||'–')}</td><td class="text-end">${c.conversation_count}</td><td class="text-end">${Number(c.lifetime_value).toLocaleString()}</td><td class="small text-muted">${c.last_interaction_at?ago(c.last_interaction_at):'–'}</td></tr>`).join('')||'<tr><td colspan=7><div class="empty">'+T('No customers yet')+'</div></td></tr>'}
+let t;q.oninput=()=>{clearTimeout(t);t=setTimeout(load,250)};seg.onchange=load;
+document.getElementById('n-save').onclick=async()=>{try{await api('customers/',{method:'POST',body:{name:document.getElementById('n-name').value,email:document.getElementById('n-email').value,phone:document.getElementById('n-phone').value,country:document.getElementById('n-country').value}});location.reload()}catch(e){toast(e.message)}};
+load();</script>{% endblock %}

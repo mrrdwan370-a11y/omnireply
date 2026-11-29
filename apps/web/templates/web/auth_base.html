@@ -1,0 +1,8 @@
+{% extends "web/base.html" %}{% load omni %}
+{% block body %}
+<div class="auth-wrap"><div>
+ <div class="text-center mb-3"><a class="brand justify-content-center" href="/" style="color:var(--ink)"><span class="logo"><i class="bi bi-chat-heart-fill"></i></span>OmniReply AI</a></div>
+ <div class="card-x auth-card">{% block card %}{% endblock %}</div>
+ <div class="text-center mt-3 small"><a href="/lang/{% if lang == 'ar' %}en{% else %}ar{% endif %}/?next={{ request.get_full_path|urlencode }}">{% if lang == 'ar' %}English{% else %}العربية{% endif %}</a></div>
+</div></div>
+{% endblock %}
