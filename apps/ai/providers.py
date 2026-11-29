@@ -38,19 +38,32 @@ class OpenAICompatible(LLMProvider):
         return f"{host} / {self.model}"
 
     def chat(self, messages, json_mode=False, max_tokens=700):
-        body = {"model": self.model, "messages": messages, "temperature": 0.3, "max_tokens": max_tokens}
-        try:
-            r = requests.post(self.base_url + "/chat/completions", json=body, timeout=settings.AI_TIMEOUT,
-                              headers={"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json",
-                                       "HTTP-Referer": settings.PUBLIC_BASE_URL, "X-Title": "OmniReply AI"})
-        except requests.RequestException as e:
-            raise LLMError(f"network: {e}")
-        if not r.ok:
-            raise LLMError(f"HTTP {r.status_code}: {r.text[:200]}")
-        try:
-            return r.json()["choices"][0]["message"]["content"] or ""
-        except Exception:
-            raise LLMError("unexpected response shape")
+        """AI_MODEL may list several models separated by commas; the next is tried on 404/429/5xx."""
+        last = None
+        for model in [m.strip() for m in self.model.split(",") if m.strip()]:
+            body = {"model": model, "messages": messages, "temperature": 0.3, "max_tokens": max_tokens}
+            try:
+                r = requests.post(self.base_url + "/chat/completions", json=body, timeout=settings.AI_TIMEOUT,
+                                  headers={"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json",
+                                           "HTTP-Referer": settings.PUBLIC_BASE_URL, "X-Title": "OmniReply AI"})
+            except requests.RequestException as e:
+                last = LLMError(f"network: {e}")
+                continue
+            if not r.ok:
+                last = LLMError(f"HTTP {r.status_code}: {r.text[:200]}")
+                if r.status_code in (404, 408, 429) or r.status_code >= 500:
+                    continue
+                raise last
+            try:
+                out = r.json()["choices"][0]["message"]["content"] or ""
+            except Exception:
+                last = LLMError("unexpected response shape")
+                continue
+            if out.strip():
+                self.used_model = model
+                return out
+            last = LLMError("empty reply")
+        raise last or LLMError("no model configured")
 
 
 class Ollama(LLMProvider):
